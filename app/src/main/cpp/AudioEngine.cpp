@@ -41,6 +41,8 @@ bool AudioEngine::start() {
     result = stream_->requestStart();
     if (result != oboe::Result::OK) {
         LOGE("Failed to start stream: %s", oboe::convertToText(result));
+        stream_->close();
+        stream_.reset();
         return false;
     }
     
@@ -54,13 +56,24 @@ void AudioEngine::stop() {
         return;
     }
     
+    isRunning_ = false;
+    
     if (stream_) {
-        stream_->stop();
-        stream_->close();
+        // Detener primero
+        oboe::Result result = stream_->stop();
+        if (result != oboe::Result::OK) {
+            LOGE("Error stopping stream: %s", oboe::convertToText(result));
+        }
+        
+        // Luego cerrar
+        result = stream_->close();
+        if (result != oboe::Result::OK) {
+            LOGE("Error closing stream: %s", oboe::convertToText(result));
+        }
+        
         stream_.reset();
     }
     
-    isRunning_ = false;
     LOGD("AudioEngine stopped");
 }
 
@@ -89,9 +102,11 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
     
     auto *outputBuffer = static_cast<float *>(audioData);
     
-    if (oscillator_) {
+    // Solo generar audio si estamos corriendo
+    if (isRunning_ && oscillator_) {
         oscillator_->render(outputBuffer, numFrames);
     } else {
+        // Silencio si estamos parados
         std::fill_n(outputBuffer, numFrames, 0.0f);
     }
     
@@ -109,9 +124,8 @@ void AudioEngine::onErrorAfterClose(
     oboe::Result error) {
     LOGE("Error after close: %s", oboe::convertToText(error));
     
-    if (isRunning_) {
-        restartStream();
-    }
+    // NO reiniciar automáticamente - dejar que MainActivity lo maneje
+    isRunning_ = false;
 }
 
 void AudioEngine::restartStream() {

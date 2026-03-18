@@ -36,12 +36,13 @@ private:
     // Generadores de onda
     std::unique_ptr<SineWave> sineWave_;
     std::unique_ptr<SquareWave> squareWave_;
-    std::unique_ptr<SawtoothWave> sawtoothWave_;   // Ahora para MEDIO
-    std::unique_ptr<TriangleWave> triangleWave_;    // Ahora para ANULAR
+    std::unique_ptr<SawtoothWave> sawtoothWave_;
+    std::unique_ptr<TriangleWave> triangleWave_;
     std::unique_ptr<NoiseWave> noiseWave_;
     
-    static constexpr float FREQUENCY_SMOOTHING = 0.998f;
-    static constexpr float VOLUME_SMOOTHING = 0.99f;
+    // SUAVIZADO MÁS FUERTE para eliminar jitter
+    static constexpr float FREQUENCY_SMOOTHING = 0.9992f;  // Era 0.998f - MÁS suave
+    static constexpr float VOLUME_SMOOTHING = 0.995f;      // Era 0.99f - MÁS suave
     static constexpr double TWO_PI = 2.0 * M_PI;
 };
 

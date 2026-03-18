@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.widget.SwitchCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
@@ -32,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var statusText: TextView
     private lateinit var playButton: Button
     private lateinit var stopButton: Button
+    private lateinit var invertSwitch: SwitchCompat
     
     private var isPlaying = false
     
@@ -68,6 +70,7 @@ class MainActivity : AppCompatActivity() {
         statusText = findViewById(R.id.statusText)
         playButton = findViewById(R.id.playButton)
         stopButton = findViewById(R.id.stopButton)
+        invertSwitch = findViewById(R.id.invertSwitch)
         
         updateButtonStates()
     }
@@ -115,14 +118,14 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-    onFingerStatesChange = { states ->
-        audioEngine.setFingerStates(states)
-        runOnUiThread {
-            val fingersEmoji = states.getActiveFingers()
-            val currentFreq = frequencyText.text
-            statusText.text = "$fingersEmoji | $currentFreq"
-        }
-    }
+            onFingerStatesChange = { states ->
+                audioEngine.setFingerStates(states)
+                runOnUiThread {
+                    val fingersEmoji = states.getActiveFingers()
+                    val currentFreq = frequencyText.text
+                    statusText.text = "$fingersEmoji | $currentFreq"
+                }
+            }
         }
         
         cameraManager = ThereminCameraManager(this, this, previewView).apply {
@@ -143,6 +146,12 @@ class MainActivity : AppCompatActivity() {
             if (isPlaying) {
                 stopTheremin()
             }
+        }
+        
+        invertSwitch.setOnCheckedChangeListener { _, isChecked ->
+            landmarkProcessor.isInverted = isChecked
+            val mode = if (isChecked) "cerca = agudo" else "lejos = agudo"
+            statusText.text = "Modo: $mode"
         }
     }
     
@@ -211,17 +220,31 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
+    // ========================================
+    // AÑADIDO: Gestión mejorada de lifecycle
+    // ========================================
+    
+    override fun onResume() {
+        super.onResume()
+        // Si estaba tocando antes de perder el foco, reiniciar
+        if (isPlaying && !audioEngine.isActive()) {
+            audioEngine.start()
+        }
+    }
+    
     override fun onPause() {
         super.onPause()
+        // Detener audio al cambiar de app
         if (isPlaying) {
-            stopTheremin()
+            audioEngine.stop()
         }
     }
     
     override fun onDestroy() {
         super.onDestroy()
-        handTracker.close()
+        // Limpieza completa
         audioEngine.stop()
+        handTracker.close()
         cameraManager.stopCamera()
     }
 }

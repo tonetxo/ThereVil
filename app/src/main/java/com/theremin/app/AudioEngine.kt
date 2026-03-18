@@ -35,16 +35,19 @@ class AudioEngine {
     }
     
     fun setFrequency(frequency: Float) {
+        if (!isRunning) return  // No enviar si está parado
         val clampedFreq = frequency.coerceIn(20f, 4000f)
         nativeSetFrequency(clampedFreq)
     }
     
     fun setVolume(volume: Float) {
+        if (!isRunning) return  // No enviar si está parado
         val clampedVol = volume.coerceIn(0f, 1f)
         nativeSetVolume(clampedVol)
     }
     
     fun setFingerStates(states: FingerStates) {
+        if (!isRunning) return  // No enviar si está parado
         nativeSetFingerStates(
             states.thumb,
             states.index,

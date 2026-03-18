@@ -2,11 +2,19 @@ package com.theremin.app.vision
 
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
 import com.theremin.app.utils.mapRange
-import kotlin.math.pow
+import com.theremin.app.utils.SmoothFilter
+import kotlin.math.ln
 
 class HandLandmarkProcessor {
     
+    // Estado de inversión
+    var isInverted = false  // false = lejos agudo, true = cerca agudo
+    
     private val fingerDetector = FingerStateDetector()
+    
+    // Filtros más agresivos para estabilizar
+    private val distanceFilter = SmoothFilter(alpha = 0.08f)
+    private val volumeFilter = SmoothFilter(alpha = 0.12f)
     
     var onFrequencyChange: ((Float) -> Unit)? = null
     var onVolumeChange: ((Float) -> Unit)? = null
@@ -28,39 +36,47 @@ class HandLandmarkProcessor {
         val palmCenter = handLandmarks[9]
         
         // DISTANCIA → FRECUENCIA
-        // Z es profundidad (más negativo = más lejos)
         val rawDistance = -palmCenter.z()
         
-        // RANGO EXPANDIDO: 0.0 a 0.5 (antes era 0.0 a 0.3)
-        // Esto cubre mucho más rango de movimiento
+        // Filtrar la distancia RAW
+        val filteredDistance = distanceFilter.filter(rawDistance)
+        
+        // Normalizar a rango 0-1
         val normalizedDistance = mapRange(
-            value = rawDistance,
-            inMin = -0.05f,   // Permite valores ligeramente negativos
-            inMax = 0.5f,     // Rango mucho mayor (antes 0.3)
+            value = filteredDistance,
+            inMin = -0.05f,
+            inMax = 0.5f,
             outMin = 0f,
             outMax = 1f
         ).coerceIn(0f, 1f)
         
-        // CURVA EXPONENCIAL: Da más sensibilidad en todo el rango
-        // x^1.5 hace que los cambios sean más progresivos
-        val exponentialDistance = normalizedDistance.pow(1.5f)
+        // Curva logarítmica
+        val logDistance = (ln(1.0 + normalizedDistance * 9.0) / ln(10.0)).toFloat()
+        
+        // ⬇️ APLICAR INVERSIÓN AQUÍ ⬇️
+        val finalDistance = if (isInverted) {
+            1.0f - logDistance  // Invertir: 0→1, 1→0
+        } else {
+            logDistance
+        }
         
         // Mapear a frecuencia
         val frequency = mapRange(
-            value = exponentialDistance,
+            value = finalDistance,  // ← Usar finalDistance en vez de logDistance
             inMin = 0f,
             inMax = 1f,
-            outMin = 200f,   // Cerca = grave
-            outMax = 2000f   // Lejos = agudo
+            outMin = 200f,
+            outMax = 2000f
         ).coerceIn(200f, 2000f)
         
         onFrequencyChange?.invoke(frequency)
         
         // ALTURA → VOLUMEN
-        val height = 1.0f - palmCenter.y()
+        val rawHeight = 1.0f - palmCenter.y()
+        val filteredHeight = volumeFilter.filter(rawHeight)
         
         val volume = mapRange(
-            value = height,
+            value = filteredHeight,
             inMin = 0.2f,
             inMax = 0.8f,
             outMin = 0f,
@@ -69,13 +85,14 @@ class HandLandmarkProcessor {
         
         onVolumeChange?.invoke(volume)
         
-        // Info para debug
+        // Info
         val fingers = fingerStates?.getActiveFingers() ?: "✊"
-        val distDebug = "Z:${"%.3f".format(rawDistance)} D:${"%.2f".format(normalizedDistance)}"
-        onHandInfo?.invoke("$fingers | ${"%.0f".format(frequency)}Hz | $distDebug")
+        val mode = if (isInverted) "↓" else "↑"
+        onHandInfo?.invoke("$fingers | ${"%.0f".format(frequency)}Hz $mode")
     }
     
     fun reset() {
-        // Nada que resetear
+        distanceFilter.reset()
+        volumeFilter.reset()
     }
 }

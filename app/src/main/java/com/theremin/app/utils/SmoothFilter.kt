@@ -1,23 +1,24 @@
 package com.theremin.app.utils
 
-class SmoothFilter(private val alpha: Float = 0.1f) {
+class SmoothFilter(private val alpha: Float = 0.15f) {
     
-    private var smoothedValue = 0f
-    private var isInitialized = false
+    private var filteredValue: Float? = null
     
     fun filter(newValue: Float): Float {
-        if (!isInitialized) {
-            smoothedValue = newValue
-            isInitialized = true
-            return smoothedValue
-        }
+        val current = filteredValue
         
-        smoothedValue = alpha * newValue + (1 - alpha) * smoothedValue
-        return smoothedValue
+        return if (current == null) {
+            filteredValue = newValue
+            newValue
+        } else {
+            // Filtro de media móvil exponencial
+            val smoothed = alpha * newValue + (1f - alpha) * current
+            filteredValue = smoothed
+            smoothed
+        }
     }
     
     fun reset() {
-        smoothedValue = 0f
-        isInitialized = false
+        filteredValue = null
     }
 }
