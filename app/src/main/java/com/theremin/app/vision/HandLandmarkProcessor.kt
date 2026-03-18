@@ -1,13 +1,9 @@
 package com.theremin.app.vision
 
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
-import com.theremin.app.utils.SmoothFilter
 import com.theremin.app.utils.mapRange
 
 class HandLandmarkProcessor {
-    
-    private val frequencyFilter = SmoothFilter(alpha = 0.15f)
-    private val volumeFilter = SmoothFilter(alpha = 0.2f)
     
     var onFrequencyChange: ((Float) -> Unit)? = null
     var onVolumeChange: ((Float) -> Unit)? = null
@@ -22,26 +18,24 @@ class HandLandmarkProcessor {
         val palmCenter = handLandmarks[9]
         
         // DISTANCIA (coordenada Z) → FRECUENCIA
-        // Z negativo indica profundidad (más negativo = más lejos)
+        // Sin filtrado - enviar valor directo al C++
         val distance = -palmCenter.z()
         
-        // INVERTIDO: Lejos = grave, Cerca = agudo (como theremin real)
-        val rawFrequency = mapRange(
+        val frequency = mapRange(
             value = distance,
-            inMin = 0f,      // Cerca
-            inMax = 0.3f,    // Lejos
-            outMin = 200f,   // Cerca = grave
-            outMax = 2000f   // Lejos = agudo
+            inMin = 0f,
+            inMax = 0.3f,
+            outMin = 200f,
+            outMax = 2000f
         ).coerceIn(200f, 2000f)
         
-        val smoothedFrequency = frequencyFilter.filter(rawFrequency)
-        onFrequencyChange?.invoke(smoothedFrequency)
+        // Enviar directamente sin filtrar
+        onFrequencyChange?.invoke(frequency)
         
         // ALTURA (coordenada Y) → VOLUMEN
-        // Y normalizado: 0 = arriba, 1 = abajo
         val height = 1.0f - palmCenter.y()
         
-        val rawVolume = mapRange(
+        val volume = mapRange(
             value = height,
             inMin = 0.2f,
             inMax = 0.8f,
@@ -49,10 +43,10 @@ class HandLandmarkProcessor {
             outMax = 1f
         ).coerceIn(0f, 1f)
         
-        val smoothedVolume = volumeFilter.filter(rawVolume)
-        onVolumeChange?.invoke(smoothedVolume)
+        // Enviar directamente sin filtrar
+        onVolumeChange?.invoke(volume)
         
-        // Info para el usuario
+        // Info
         val distanceDesc = when {
             distance < 0.1f -> "Muy cerca"
             distance < 0.2f -> "Cerca"
@@ -60,11 +54,10 @@ class HandLandmarkProcessor {
             else -> "Lejos"
         }
         
-        onHandInfo?.invoke("$distanceDesc | ${"%.1f".format(smoothedFrequency)}Hz")
+        onHandInfo?.invoke("$distanceDesc | ${"%.1f".format(frequency)}Hz")
     }
     
     fun reset() {
-        frequencyFilter.reset()
-        volumeFilter.reset()
+        // Sin filtros que resetear
     }
 }

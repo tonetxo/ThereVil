@@ -1,5 +1,5 @@
 #include "Oscillator.h"
-#include <algorithm>  // Para std::max y std::min
+#include <algorithm>
 
 Oscillator::Oscillator() {}
 
@@ -8,28 +8,37 @@ void Oscillator::setSampleRate(int32_t sampleRate) {
 }
 
 void Oscillator::setFrequency(float frequency) {
-    frequency_.store(frequency);
+    targetFrequency_.store(frequency);
 }
 
 void Oscillator::setVolume(float volume) {
-    // Clamp entre 0 y 1
-    volume_.store(std::max(0.0f, std::min(1.0f, volume)));
+    targetVolume_.store(std::max(0.0f, std::min(1.0f, volume)));
 }
 
 void Oscillator::render(float* buffer, int32_t numFrames) {
-    float freq = frequency_.load();
-    float vol = volume_.load();
-    double phaseIncrement = (freq * TWO_PI) / sampleRate_;
+    float targetFreq = targetFrequency_.load();
+    float targetVol = targetVolume_.load();
     
     for (int32_t i = 0; i < numFrames; ++i) {
-        // Generar onda sinusoidal
-        float sample = static_cast<float>(std::sin(phase_)) * vol;
+        // Interpolación MUY suave para glissando perfecto
+        // 0.9995 = cambio extremadamente gradual
+        currentFrequency_ = FREQUENCY_SMOOTHING * currentFrequency_ + 
+                           (1.0f - FREQUENCY_SMOOTHING) * targetFreq;
+        
+        currentVolume_ = VOLUME_SMOOTHING * currentVolume_ + 
+                        (1.0f - VOLUME_SMOOTHING) * targetVol;
+        
+        // Calcular incremento de fase
+        double phaseIncrement = (currentFrequency_ * TWO_PI) / sampleRate_;
+        
+        // Generar muestra
+        float sample = static_cast<float>(std::sin(phase_)) * currentVolume_;
         buffer[i] = sample;
         
         // Avanzar fase
         phase_ += phaseIncrement;
         
-        // Mantener fase en rango [0, 2π]
+        // Normalizar fase
         if (phase_ >= TWO_PI) {
             phase_ -= TWO_PI;
         }
