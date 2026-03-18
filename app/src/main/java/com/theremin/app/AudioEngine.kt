@@ -1,5 +1,7 @@
 package com.theremin.app
 
+import com.theremin.app.vision.FingerStates
+
 class AudioEngine {
     
     init {
@@ -10,6 +12,13 @@ class AudioEngine {
     private external fun nativeStop()
     private external fun nativeSetFrequency(frequency: Float)
     private external fun nativeSetVolume(volume: Float)
+    private external fun nativeSetFingerStates(
+        thumb: Boolean,
+        index: Boolean,
+        middle: Boolean,
+        ring: Boolean,
+        pinky: Boolean
+    )
     
     private var isRunning = false
     
@@ -33,6 +42,16 @@ class AudioEngine {
     fun setVolume(volume: Float) {
         val clampedVol = volume.coerceIn(0f, 1f)
         nativeSetVolume(clampedVol)
+    }
+    
+    fun setFingerStates(states: FingerStates) {
+        nativeSetFingerStates(
+            states.thumb,
+            states.index,
+            states.middle,
+            states.ring,
+            states.pinky
+        )
     }
     
     fun isActive(): Boolean = isRunning

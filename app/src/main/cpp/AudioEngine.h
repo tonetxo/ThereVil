@@ -16,6 +16,7 @@ public:
     void stop();
     void setFrequency(float frequency);
     void setVolume(float volume);
+    void setFingerStates(bool thumb, bool index, bool middle, bool ring, bool pinky);
     
     oboe::DataCallbackResult onAudioReady(
         oboe::AudioStream *audioStream,

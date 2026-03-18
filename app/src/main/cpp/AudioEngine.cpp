@@ -76,6 +76,12 @@ void AudioEngine::setVolume(float volume) {
     }
 }
 
+void AudioEngine::setFingerStates(bool thumb, bool index, bool middle, bool ring, bool pinky) {
+    if (oscillator_) {
+        oscillator_->setFingerStates(thumb, index, middle, ring, pinky);
+    }
+}
+
 oboe::DataCallbackResult AudioEngine::onAudioReady(
     oboe::AudioStream *audioStream,
     void *audioData,

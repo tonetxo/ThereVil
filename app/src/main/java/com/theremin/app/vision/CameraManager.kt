@@ -34,6 +34,9 @@ class ThereminCameraManager(
                 }
             
             val imageAnalyzer = ImageAnalysis.Builder()
+                // BAJA RESOLUCIÓN para reducir latencia
+                .setTargetResolution(android.util.Size(640, 480))
+                // Saltar frames si es necesario (prioriza velocidad)
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
                 .also {

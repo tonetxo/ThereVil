@@ -37,4 +37,13 @@ Java_com_theremin_app_AudioEngine_nativeSetVolume(
     }
 }
 
+JNIEXPORT void JNICALL
+Java_com_theremin_app_AudioEngine_nativeSetFingerStates(
+    JNIEnv* env, jobject, jboolean thumb, jboolean index, 
+    jboolean middle, jboolean ring, jboolean pinky) {
+    if (audioEngine) {
+        audioEngine->setFingerStates(thumb, index, middle, ring, pinky);
+    }
+}
+
 }

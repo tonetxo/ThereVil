@@ -114,6 +114,15 @@ class MainActivity : AppCompatActivity() {
                     statusText.text = info
                 }
             }
+
+    onFingerStatesChange = { states ->
+        audioEngine.setFingerStates(states)
+        runOnUiThread {
+            val fingersEmoji = states.getActiveFingers()
+            val currentFreq = frequencyText.text
+            statusText.text = "$fingersEmoji | $currentFreq"
+        }
+    }
         }
         
         cameraManager = ThereminCameraManager(this, this, previewView).apply {
