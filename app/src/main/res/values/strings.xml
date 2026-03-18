@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Theremin</string>
+    <string name="play">PLAY</string>
+    <string name="stop">STOP</string>
+    <string name="frequency">FRECUENCIA</string>
+    <string name="volume">VOLUMEN</string>
+    <string name="status_ready">Pulsa PLAY para comenzar</string>
+    <string name="status_active">Theremin activo - Acerca y aleja el dispositivo</string>
+    <string name="status_stopped">Theremin detenido</string>
+    <string name="permission_required">Permisos de audio requeridos</string>
+</resources>
