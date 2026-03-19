@@ -10,6 +10,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.view.PreviewView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.android.material.slider.Slider
+import com.theremin.app.config.ThereminConfig
 import com.theremin.app.ui.FrequencyIndicator
 import com.theremin.app.ui.HandSkeletonView
 import com.theremin.app.ui.WaveformView
@@ -34,6 +36,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var playButton: Button
     private lateinit var stopButton: Button
     private lateinit var invertSwitch: SwitchCompat
+    private lateinit var tesituraSlider: Slider
+    private lateinit var tesituraValueText: TextView
+    private lateinit var rangeText: TextView
     
     private var isPlaying = false
     
@@ -71,6 +76,9 @@ class MainActivity : AppCompatActivity() {
         playButton = findViewById(R.id.playButton)
         stopButton = findViewById(R.id.stopButton)
         invertSwitch = findViewById(R.id.invertSwitch)
+        tesituraSlider = findViewById(R.id.tesituraSlider)
+        tesituraValueText = findViewById(R.id.tesituraValueText)
+        rangeText = findViewById(R.id.rangeText)
         
         updateButtonStates()
     }
@@ -132,6 +140,8 @@ class MainActivity : AppCompatActivity() {
                 handTracker.processFrame(bitmap, timestamp)
             }
         }
+        
+        updateTesituraDisplay(ThereminConfig.DEFAULT_TESITURA)
     }
     
     private fun setupButtons() {
@@ -149,9 +159,31 @@ class MainActivity : AppCompatActivity() {
         
         invertSwitch.setOnCheckedChangeListener { _, isChecked ->
             landmarkProcessor.isFrequencyInverted = isChecked
-            val mode = if (isChecked) "cerca = agudo" else "lejos = agudo"
+            val mode = if (isChecked) "cerca = agudo" else "lejos = aguda"
             statusText.text = "Modo: $mode"
         }
+        
+        tesituraSlider.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                updateTesituraDisplay(value)
+                landmarkProcessor.setTesitura(value)
+            }
+        }
+    }
+    
+    private fun updateTesituraDisplay(tesitura: Float) {
+        val tesituraLabel = when (tesitura) {
+            1.5f -> "1.5 octavas"
+            2.0f -> "2 octavas"
+            2.5f -> "2.5 octavas"
+            3.0f -> "3 octavas"
+            else -> "$tesitura octavas"
+        }
+        tesituraValueText.text = tesituraLabel
+        
+        val minFreq = ThereminConfig.BASE_FREQUENCY
+        val maxFreq = ThereminConfig.getMaxFrequencyForTesitura(tesitura)
+        rangeText.text = "${minFreq.toInt()}-${maxFreq.toInt()} Hz"
     }
     
     private fun startTheremin() {

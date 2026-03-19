@@ -5,10 +5,12 @@ import com.theremin.app.config.ThereminConfig
 import com.theremin.app.utils.mapRange
 import com.theremin.app.utils.SmoothFilter
 import kotlin.math.ln
+import kotlin.math.pow
 
 class HandLandmarkProcessor {
     
     var isFrequencyInverted = false
+    private var tesitura: Float = ThereminConfig.DEFAULT_TESITURA
     
     private val fingerDetector = FingerStateDetector()
     
@@ -19,6 +21,10 @@ class HandLandmarkProcessor {
     var onVolumeChange: ((Float) -> Unit)? = null
     var onFingerStatesChange: ((FingerStates) -> Unit)? = null
     var onHandInfo: ((String) -> Unit)? = null
+    
+    fun setTesitura(value: Float) {
+        tesitura = value.coerceIn(ThereminConfig.MIN_TESITURA, ThereminConfig.MAX_TESITURA)
+    }
     
     fun processLandmarks(result: HandLandmarkerResult) {
         if (result.landmarks().isEmpty()) return
@@ -51,13 +57,16 @@ class HandLandmarkProcessor {
             logDistance
         }
         
+        val minFreq = ThereminConfig.BASE_FREQUENCY
+        val maxFreq = ThereminConfig.BASE_FREQUENCY * 2.0.pow(tesitura.toDouble()).toFloat()
+        
         val frequency = mapRange(
             value = finalDistance,
             inMin = 0f,
             inMax = 1f,
-            outMin = ThereminConfig.FREQ_FROM_DISTANCE_MIN,
-            outMax = ThereminConfig.FREQ_FROM_DISTANCE_MAX
-        ).coerceIn(ThereminConfig.MIN_FREQUENCY, ThereminConfig.MAX_FREQUENCY)
+            outMin = minFreq,
+            outMax = maxFreq
+        ).coerceIn(minFreq, maxFreq)
         
         onFrequencyChange?.invoke(frequency)
         

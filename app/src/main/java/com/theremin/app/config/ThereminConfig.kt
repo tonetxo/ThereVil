@@ -7,6 +7,12 @@ object ThereminConfig {
     const val MAX_FREQUENCY = 2000f
     const val DEFAULT_FREQUENCY = 440f
     
+    // TESITURA (rango de octavas desde frecuencia base)
+    const val MIN_TESITURA = 1.5f    // 1.5 octavas
+    const val MAX_TESITURA = 3.0f    // 3 octavas
+    const val DEFAULT_TESITURA = 2.0f // 2 octavas (una octava completa)
+    const val BASE_FREQUENCY = 220f   // Frecuencia base (A3)
+    
     // RANGOS DE VOLUMEN
     const val MIN_VOLUME = 0f
     const val MAX_VOLUME = 1f
@@ -37,4 +43,9 @@ object ThereminConfig {
     // MAPEO DE FRECUENCIA (desde distancia normalizada)
     const val FREQ_FROM_DISTANCE_MIN = MIN_FREQUENCY
     const val FREQ_FROM_DISTANCE_MAX = MAX_FREQUENCY
+    
+    // Función auxiliar para calcular frecuencia máxima según tesitura
+    fun getMaxFrequencyForTesitura(tesitura: Float): Float {
+        return BASE_FREQUENCY * kotlin.math.pow(2.0, tesitura.toDouble()).toFloat()
+    }
 }
