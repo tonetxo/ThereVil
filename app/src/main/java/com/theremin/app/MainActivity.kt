@@ -89,7 +89,6 @@ class MainActivity : AppCompatActivity() {
             onNoHandDetected = {
                 runOnUiThread {
                     handSkeletonView.updateHand(null)
-                    audioEngine.setVolume(0f)
                 }
             }
         }
