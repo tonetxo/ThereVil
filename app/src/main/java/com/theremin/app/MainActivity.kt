@@ -172,14 +172,7 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun updateTesituraDisplay(tesitura: Float) {
-        val tesituraLabel = when (tesitura) {
-            1.5f -> "1.5 octavas"
-            2.0f -> "2 octavas"
-            2.5f -> "2.5 octavas"
-            3.0f -> "3 octavas"
-            else -> "$tesitura octavas"
-        }
-        tesituraValueText.text = tesituraLabel
+        tesituraValueText.text = "%.1f octavas".format(tesitura)
         
         val minFreq = ThereminConfig.BASE_FREQUENCY
         val maxFreq = ThereminConfig.getMaxFrequencyForTesitura(tesitura)
