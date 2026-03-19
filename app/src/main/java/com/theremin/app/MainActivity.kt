@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity() {
         }
         
         invertSwitch.setOnCheckedChangeListener { _, isChecked ->
-            landmarkProcessor.isInverted = isChecked
+            landmarkProcessor.isFrequencyInverted = isChecked
             val mode = if (isChecked) "cerca = agudo" else "lejos = agudo"
             statusText.text = "Modo: $mode"
         }
@@ -220,14 +220,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
     
-    // ========================================
-    // AÑADIDO: Gestión mejorada de lifecycle
-    // ========================================
-    
     override fun onResume() {
         super.onResume()
         // Si estaba tocando antes de perder el foco, reiniciar
-        if (isPlaying && !audioEngine.isActive()) {
+        if (isPlaying && ::audioEngine.isInitialized && !audioEngine.isActive()) {
             audioEngine.start()
         }
     }

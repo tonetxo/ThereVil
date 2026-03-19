@@ -1,20 +1,19 @@
 package com.theremin.app.vision
 
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
+import com.theremin.app.config.ThereminConfig
 import com.theremin.app.utils.mapRange
 import com.theremin.app.utils.SmoothFilter
 import kotlin.math.ln
 
 class HandLandmarkProcessor {
     
-    // Estado de inversión
-    var isInverted = false  // false = lejos agudo, true = cerca agudo
+    var isFrequencyInverted = false
     
     private val fingerDetector = FingerStateDetector()
     
-    // Filtros más agresivos para estabilizar
-    private val distanceFilter = SmoothFilter(alpha = 0.08f)
-    private val volumeFilter = SmoothFilter(alpha = 0.12f)
+    private val distanceFilter = SmoothFilter(alpha = ThereminConfig.DISTANCE_FILTER_ALPHA)
+    private val volumeFilter = SmoothFilter(alpha = ThereminConfig.VOLUME_FILTER_ALPHA)
     
     var onFrequencyChange: ((Float) -> Unit)? = null
     var onVolumeChange: ((Float) -> Unit)? = null
@@ -26,68 +25,57 @@ class HandLandmarkProcessor {
         
         val handLandmarks = result.landmarks()[0]
         
-        // Detectar estados de dedos
         val fingerStates = fingerDetector.detectFingers(result)
         if (fingerStates != null) {
             onFingerStatesChange?.invoke(fingerStates)
         }
         
-        // Landmark 9 = centro de la palma
         val palmCenter = handLandmarks[9]
         
-        // DISTANCIA → FRECUENCIA
         val rawDistance = -palmCenter.z()
-        
-        // Filtrar la distancia RAW
         val filteredDistance = distanceFilter.filter(rawDistance)
         
-        // Normalizar a rango 0-1
         val normalizedDistance = mapRange(
             value = filteredDistance,
-            inMin = -0.05f,
-            inMax = 0.5f,
+            inMin = ThereminConfig.DISTANCE_MIN,
+            inMax = ThereminConfig.DISTANCE_MAX,
             outMin = 0f,
             outMax = 1f
         ).coerceIn(0f, 1f)
         
-        // Curva logarítmica
         val logDistance = (ln(1.0 + normalizedDistance * 9.0) / ln(10.0)).toFloat()
         
-        // ⬇️ APLICAR INVERSIÓN AQUÍ ⬇️
-        val finalDistance = if (isInverted) {
-            1.0f - logDistance  // Invertir: 0→1, 1→0
+        val finalDistance = if (isFrequencyInverted) {
+            1.0f - logDistance
         } else {
             logDistance
         }
         
-        // Mapear a frecuencia
         val frequency = mapRange(
-            value = finalDistance,  // ← Usar finalDistance en vez de logDistance
+            value = finalDistance,
             inMin = 0f,
             inMax = 1f,
-            outMin = 200f,
-            outMax = 2000f
-        ).coerceIn(200f, 2000f)
+            outMin = ThereminConfig.FREQ_FROM_DISTANCE_MIN,
+            outMax = ThereminConfig.FREQ_FROM_DISTANCE_MAX
+        ).coerceIn(ThereminConfig.MIN_FREQUENCY, ThereminConfig.MAX_FREQUENCY)
         
         onFrequencyChange?.invoke(frequency)
         
-        // ALTURA → VOLUMEN
         val rawHeight = 1.0f - palmCenter.y()
         val filteredHeight = volumeFilter.filter(rawHeight)
         
         val volume = mapRange(
             value = filteredHeight,
-            inMin = 0.2f,
-            inMax = 0.8f,
-            outMin = 0f,
-            outMax = 1f
-        ).coerceIn(0f, 1f)
+            inMin = ThereminConfig.HEIGHT_MIN,
+            inMax = ThereminConfig.HEIGHT_MAX,
+            outMin = ThereminConfig.MIN_VOLUME,
+            outMax = ThereminConfig.MAX_VOLUME
+        ).coerceIn(ThereminConfig.MIN_VOLUME, ThereminConfig.MAX_VOLUME)
         
         onVolumeChange?.invoke(volume)
         
-        // Info
         val fingers = fingerStates?.getActiveFingers() ?: "✊"
-        val mode = if (isInverted) "↓" else "↑"
+        val mode = if (isFrequencyInverted) "↓" else "↑"
         onHandInfo?.invoke("$fingers | ${"%.0f".format(frequency)}Hz $mode")
     }
     

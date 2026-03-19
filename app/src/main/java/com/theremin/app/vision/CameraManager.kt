@@ -17,11 +17,19 @@ class ThereminCameraManager(
 ) {
     
     private var cameraProvider: ProcessCameraProvider? = null
-    private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var cameraExecutor: ExecutorService? = null
+    private var isCameraRunning = false
     
     var onFrameReady: ((Bitmap, Long) -> Unit)? = null
     
     fun startCamera() {
+        if (isCameraRunning) return
+        
+        // Crear nuevo executor si no existe o fue cerrado
+        if (cameraExecutor == null || cameraExecutor?.isShutdown == true) {
+            cameraExecutor = Executors.newSingleThreadExecutor()
+        }
+        
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         
         cameraProviderFuture.addListener({
@@ -40,7 +48,7 @@ class ThereminCameraManager(
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                 .build()
                 .also {
-                    it.setAnalyzer(cameraExecutor) { imageProxy ->
+                    it.setAnalyzer(cameraExecutor!!) { imageProxy ->
                         processImageProxy(imageProxy)
                     }
                 }
@@ -55,6 +63,7 @@ class ThereminCameraManager(
                     preview,
                     imageAnalyzer
                 )
+                isCameraRunning = true
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -77,6 +86,7 @@ class ThereminCameraManager(
     
     fun stopCamera() {
         cameraProvider?.unbindAll()
-        cameraExecutor.shutdown()
+        cameraExecutor?.shutdown()
+        isCameraRunning = false
     }
 }

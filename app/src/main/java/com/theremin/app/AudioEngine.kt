@@ -1,5 +1,6 @@
 package com.theremin.app
 
+import com.theremin.app.config.ThereminConfig
 import com.theremin.app.vision.FingerStates
 
 class AudioEngine {
@@ -35,19 +36,19 @@ class AudioEngine {
     }
     
     fun setFrequency(frequency: Float) {
-        if (!isRunning) return  // No enviar si está parado
-        val clampedFreq = frequency.coerceIn(20f, 4000f)
+        if (!isRunning) return
+        val clampedFreq = frequency.coerceIn(ThereminConfig.MIN_FREQUENCY, ThereminConfig.MAX_FREQUENCY)
         nativeSetFrequency(clampedFreq)
     }
     
     fun setVolume(volume: Float) {
-        if (!isRunning) return  // No enviar si está parado
-        val clampedVol = volume.coerceIn(0f, 1f)
+        if (!isRunning) return
+        val clampedVol = volume.coerceIn(ThereminConfig.MIN_VOLUME, ThereminConfig.MAX_VOLUME)
         nativeSetVolume(clampedVol)
     }
     
     fun setFingerStates(states: FingerStates) {
-        if (!isRunning) return  // No enviar si está parado
+        if (!isRunning) return
         nativeSetFingerStates(
             states.thumb,
             states.index,

@@ -5,15 +5,25 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager as AndroidSensorManager
+import com.theremin.app.config.ThereminConfig
 import com.theremin.app.utils.SmoothFilter
 import com.theremin.app.utils.mapRange
 
+/**
+ * Controlador de sensores del Theremin (acelerómetro)
+ * 
+ * NOTA: Esta clase actualmente no está conectada al flujo principal.
+ * Fue diseñada para control por acelerómetro pero el proyecto usa
+ * control por visión (cámara + MediaPipe).
+ * 
+ * Conservada para potenciales futuras funcionalidades.
+ */
 class ThereminSensorManager(context: Context) {
     
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as AndroidSensorManager
     private val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     
-    private val frequencyFilter = SmoothFilter(alpha = 0.15f)
+    private val frequencyFilter = SmoothFilter(alpha = ThereminConfig.SENSOR_FILTER_ALPHA)
     private val volumeFilter = SmoothFilter(alpha = 0.2f)
     
     var onFrequencyChange: ((Float) -> Unit)? = null
@@ -26,40 +36,32 @@ class ThereminSensorManager(context: Context) {
         override fun onSensorChanged(event: SensorEvent) {
             if (!isActive) return
             
-            // Eje X: inclinación lateral (izquierda/derecha)
-            // Controla la FRECUENCIA (tono)
             val tiltX = event.values[0]
             
-            // Mapear inclinación lateral a frecuencia
-            // Izquierda (-10) = grave (200Hz)
-            // Derecha (+10) = agudo (2000Hz)
             val rawFrequency = mapRange(
                 value = tiltX,
                 inMin = -10f,
                 inMax = 10f,
-                outMin = 200f,
-                outMax = 2000f
-            ).coerceIn(200f, 2000f)
+                outMin = ThereminConfig.MIN_FREQUENCY,
+                outMax = ThereminConfig.MAX_FREQUENCY
+            ).coerceIn(ThereminConfig.MIN_FREQUENCY, ThereminConfig.MAX_FREQUENCY)
             
             val smoothedFrequency = frequencyFilter.filter(rawFrequency)
             onFrequencyChange?.invoke(smoothedFrequency)
             
-            // Eje Y: inclinación vertical (arriba/abajo)
-            // Controla el VOLUMEN
             val tiltY = event.values[1]
             
             val rawVolume = mapRange(
                 value = tiltY,
                 inMin = -10f,
                 inMax = 10f,
-                outMin = 0f,
-                outMax = 1f
-            ).coerceIn(0f, 1f)
+                outMin = ThereminConfig.MIN_VOLUME,
+                outMax = ThereminConfig.MAX_VOLUME
+            ).coerceIn(ThereminConfig.MIN_VOLUME, ThereminConfig.MAX_VOLUME)
             
             val smoothedVolume = volumeFilter.filter(rawVolume)
             onVolumeChange?.invoke(smoothedVolume)
             
-            // Información para el usuario
             val direction = when {
                 tiltX < -3 -> "← Izquierda"
                 tiltX > 3 -> "Derecha →"
