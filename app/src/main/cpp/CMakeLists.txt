@@ -27,6 +27,15 @@ target_include_directories(
 find_library(log-lib log)
 find_library(android-lib android)
 
+# Alineamiento de 16 KB para compatibilidad con Android 15+
+# Requerido por Google Play desde noviembre 2025
+# La sintaxis correcta para Android NDK/LLD es -Wl,-z,max-page-size=16384
+if(ANDROID)
+    target_link_options(theremin-audio PRIVATE
+        "-Wl,-z,max-page-size=16384"
+    )
+endif()
+
 # Linkear todas las librerías
 target_link_libraries(
     theremin-audio

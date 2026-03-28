@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.theremin.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.theremin.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
@@ -83,8 +83,8 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
     
-    // MediaPipe
-    implementation("com.google.mediapipe:tasks-vision:0.10.9")
+    // MediaPipe (actualizado para soporte de 16 KB page size)
+    implementation("com.google.mediapipe:tasks-vision:0.10.33")
     
     // Testing
     testImplementation("junit:junit:4.13.2")
