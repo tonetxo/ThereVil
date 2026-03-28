@@ -246,25 +246,29 @@ class MainActivity : AppCompatActivity() {
     
     override fun onResume() {
         super.onResume()
-        // Si estaba tocando antes de perder el foco, reiniciar
-        if (isPlaying && ::audioEngine.isInitialized && !audioEngine.isActive()) {
+        if (isPlaying && ::audioEngine.isInitialized && audioEngine.isActive()) {
             audioEngine.start()
         }
     }
     
     override fun onPause() {
         super.onPause()
-        // Detener audio al cambiar de app
-        if (isPlaying) {
+        if (isPlaying && ::audioEngine.isInitialized) {
             audioEngine.stop()
+        }
+        if (::cameraManager.isInitialized) {
+            cameraManager.stopCamera()
         }
     }
     
     override fun onDestroy() {
         super.onDestroy()
-        // Limpieza completa
-        audioEngine.stop()
-        handTracker.close()
-        cameraManager.stopCamera()
+        try {
+            if (::audioEngine.isInitialized) audioEngine.stop()
+            if (::handTracker.isInitialized) handTracker.close()
+            if (::cameraManager.isInitialized) cameraManager.stopCamera()
+        } catch (e: Exception) {
+            android.util.Log.e("MainActivity", "Error during cleanup", e)
+        }
     }
 }

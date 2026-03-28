@@ -5,6 +5,7 @@
 #include <atomic>
 #include <memory>
 #include "Waveforms.h"
+#include "Constants.h"
 
 class Oscillator {
 public:
@@ -43,7 +44,6 @@ private:
     // SUAVIZADO MÁS FUERTE para eliminar jitter
     static constexpr float FREQUENCY_SMOOTHING = 0.9992f;  // Era 0.998f - MÁS suave
     static constexpr float VOLUME_SMOOTHING = 0.995f;      // Era 0.99f - MÁS suave
-    static constexpr double TWO_PI = 2.0 * M_PI;
 };
 
 #endif

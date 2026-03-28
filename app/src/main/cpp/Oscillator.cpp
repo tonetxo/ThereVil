@@ -1,4 +1,5 @@
 #include "Oscillator.h"
+#include "Constants.h"
 #include <algorithm>
 
 Oscillator::Oscillator() {
@@ -54,8 +55,8 @@ void Oscillator::render(float* buffer, int32_t numFrames) {
     if (ring) totalGain += triangleWave_->getGain();     // ANULAR = Triangle
     if (pinky) totalGain += noiseWave_->getGain();
     
-    // Normalizar para evitar clipping
-    float normalizationFactor = 1.0f / totalGain;
+    // Normalizar para evitar clipping (evitar división por cero)
+    const float normalizationFactor = (totalGain > 0.0f) ? (1.0f / totalGain) : 0.0f;
     
     for (int32_t i = 0; i < numFrames; ++i) {
         // Interpolación suave de frecuencia y volumen
@@ -66,7 +67,7 @@ void Oscillator::render(float* buffer, int32_t numFrames) {
                         (1.0f - VOLUME_SMOOTHING) * targetVol;
         
         // Calcular incremento de fase
-        double phaseIncrement = (currentFrequency_ * TWO_PI) / sampleRate_;
+        double phaseIncrement = (currentFrequency_ * Theremin::TWO_PI) / sampleRate_;
         
         // Mezclar formas de onda activas CON SUS GANANCIAS
         float sample = 0.0f;
@@ -82,8 +83,8 @@ void Oscillator::render(float* buffer, int32_t numFrames) {
         
         // Avanzar fase
         phase_ += phaseIncrement;
-        if (phase_ >= TWO_PI) {
-            phase_ -= TWO_PI;
+        if (phase_ >= Theremin::TWO_PI) {
+            phase_ -= Theremin::TWO_PI;
         }
     }
 }

@@ -7,6 +7,7 @@ import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult
+import com.theremin.app.config.ThereminConfig
 
 class HandTracker(context: Context) {
     
@@ -24,9 +25,9 @@ class HandTracker(context: Context) {
             .setBaseOptions(baseOptions)
             .setRunningMode(RunningMode.LIVE_STREAM)
             .setNumHands(1)
-            .setMinHandDetectionConfidence(0.5f)
-            .setMinHandPresenceConfidence(0.5f)
-            .setMinTrackingConfidence(0.5f)
+            .setMinHandDetectionConfidence(ThereminConfig.MIN_HAND_DETECTION_CONFIDENCE)
+            .setMinHandPresenceConfidence(ThereminConfig.MIN_HAND_PRESENCE_CONFIDENCE)
+            .setMinTrackingConfidence(ThereminConfig.MIN_HAND_TRACKING_CONFIDENCE)
             .setResultListener { result, _ ->
                 if (result.landmarks().isNotEmpty()) {
                     onHandDetected?.invoke(result)

@@ -25,7 +25,6 @@ class ThereminCameraManager(
     fun startCamera() {
         if (isCameraRunning) return
         
-        // Crear nuevo executor si no existe o fue cerrado
         if (cameraExecutor == null || cameraExecutor?.isShutdown == true) {
             cameraExecutor = Executors.newSingleThreadExecutor()
         }

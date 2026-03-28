@@ -9,7 +9,3 @@ fun mapRange(
 ): Float {
     return (value - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
 }
-
-fun clamp(value: Float, min: Float, max: Float): Float {
-    return value.coerceIn(min, max)
-}

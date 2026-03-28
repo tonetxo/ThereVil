@@ -12,11 +12,18 @@ import com.theremin.app.utils.mapRange
 /**
  * Controlador de sensores del Theremin (acelerómetro)
  * 
- * NOTA: Esta clase actualmente no está conectada al flujo principal.
- * Fue diseñada para control por acelerómetro pero el proyecto usa
- * control por visión (cámara + MediaPipe).
+ * Esta clase implementa control de theremin mediante acelerómetro del dispositivo.
+ * Actualmente NO ESTÁ CONECTADA al flujo principal de la aplicación, que usa
+ * control por visión artificial (cámara + MediaPipe Hand Tracking).
  * 
- * Conservada para potenciales futuras funcionalidades.
+ * USO FUTURO POTENCIAL:
+ * - Modo de control alternativo cuando la cámara no esté disponible
+ * - Combinación con visión para controles adicionales
+ * - Thethermin portátil sin necesidad de cámara
+ * 
+ * Para activar: inyectar en MainActivity y conectar callbacks a AudioEngine.
+ * 
+ * @see com.theremin.app.vision.HandLandmarkProcessor para el control principal actual
  */
 class ThereminSensorManager(context: Context) {
     

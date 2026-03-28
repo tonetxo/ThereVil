@@ -3,15 +3,15 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <random>
+#include <atomic>
+#include "Constants.h"
 
 class WaveformGenerator {
 public:
     virtual ~WaveformGenerator() = default;
     virtual float generate(double phase) const = 0;
     virtual float getGain() const { return 1.0f; }
-    
-protected:
-    static constexpr double TWO_PI = 2.0 * M_PI;
 };
 
 // Onda Sinusoidal (Pulgar) - Pura y suave
@@ -38,7 +38,7 @@ public:
 class SawtoothWave : public WaveformGenerator {
 public:
     float generate(double phase) const override {
-        return static_cast<float>(2.0 * (phase / TWO_PI) - 1.0);
+        return static_cast<float>(2.0 * (phase / Theremin::TWO_PI) - 1.0);
     }
     
     float getGain() const override { return 0.9f; }
@@ -48,7 +48,7 @@ public:
 class TriangleWave : public WaveformGenerator {
 public:
     float generate(double phase) const override {
-        double normalized = phase / TWO_PI;
+        double normalized = phase / Theremin::TWO_PI;
         return static_cast<float>(4.0 * std::abs(normalized - 0.5) - 1.0);
     }
     
@@ -58,14 +58,19 @@ public:
 // Ruido Filtrado (Meñique) - Atmosférico
 class NoiseWave : public WaveformGenerator {
 private:
-    mutable float lastSample_{0.0f};
+    mutable std::atomic<float> lastSample_{0.0f};
     static constexpr float SMOOTHING = 0.95f;
     
 public:
     float generate(double phase) const override {
-        float whitenoise = (static_cast<float>(rand()) / static_cast<float>(RAND_MAX)) * 2.0f - 1.0f;
-        lastSample_ = SMOOTHING * lastSample_ + (1.0f - SMOOTHING) * whitenoise;
-        return lastSample_;
+        static thread_local std::mt19937 generator(std::random_device{}());
+        static thread_local std::uniform_real_distribution<float> distribution(-1.0f, 1.0f);
+        
+        float whitenoise = distribution(generator);
+        float current = lastSample_.load();
+        float smoothed = SMOOTHING * current + (1.0f - SMOOTHING) * whitenoise;
+        lastSample_.store(smoothed);
+        return smoothed;
     }
     
     float getGain() const override { return 0.5f; }
